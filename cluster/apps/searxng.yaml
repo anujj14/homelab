@@ -81,6 +81,10 @@ spec:
             capabilities:
               drop:
                 - ALL
+              add:
+                - CHOWN
+                - SETGID
+                - SETUID
           readinessProbe:
             tcpSocket:
               port: 6379
