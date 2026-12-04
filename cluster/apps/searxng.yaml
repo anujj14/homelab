@@ -81,10 +81,6 @@ spec:
             capabilities:
               drop:
                 - ALL
-              add:
-                - CHOWN
-                - SETGID
-                - SETUID
           readinessProbe:
             tcpSocket:
               port: 6379
@@ -145,8 +141,16 @@ spec:
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
+          # Entrypoint starts as root to set permissions and su-exec to searxng user
           securityContext:
             allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - CHOWN
+                - SETGID
+                - SETUID
           env:
             - name: SEARXNG_BASE_URL
               value: "https://searxng.snapper-larch.ts.net/"
