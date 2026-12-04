@@ -21,6 +21,21 @@ spec:
       name: grafana-admin-credentials
       namespace: monitoring
 ---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: alertmanager-telegram
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  encryptedData:
+    bot-token: AgA31QXLtLrJdtZO32mA3/pHOyfDd11KU0z3ZLdQO4DpFA9Mem3z2t2//1Dt6NC5upQ7lGK5Ewcy52BnHZBzQr4WxSScgoR7Jm/dGtRU1sHtMF1orIctInPUTyUKmu4wFupPhL8boE3WZIgArfBOLv9/nBT97facTpKugzPb3RWN2/RwmY7+1tjSKjUD7/LHTl1w9G+AaZAPORzGEJgCNSVx/6FSJHuoaB4AUmhJB0Db4DoS7kzCCV3/xXTFugGp9SF8aFMroMZDNZtIRF175220l1DHk4ZWgl6kJ0QnbZeoTbd5s+pndA8GBaraZo1zepXZsdTdkETpTalkrQcXcH5k7jh0brBgCaEYD/o9SswwHyjxTRSykO4ju3NDswX9gBwmQFovGyzqJCXBz4Z2rFAVTDJTJW+k39WmNPhmfTM2Y2T+QjqUzvfXeLPX6Ud+RJ0iZAy+a9Kkv4pFoC2BYr1KKmRc8MRv+vIFMx2ds5MM+6prKxxXChByDGpqh+AZEroNL5ah5mk/bgSzx+CsMj4jO7/Jskz3hC1S9VFHb6VAx9YuFcxobUDDh6VVFhYYoJacf/wK1VraR9Jq3nFgwEbwBywtkCwHThanA+0HjvfERSgt9tQemcc8YTZ35rK8ZwEvnaELl2lgZjSE/5cx2dIt7pjr20jKLT9RAw60I+2iu/WN6mv3maeU4fW6gZ/znMNluoTkGHYUKwEDe9SHAv/IcPsZ0HX5kZhfkKWEzFGBC1HiWQVwP9ylf2wbRGqu
+  template:
+    metadata:
+      name: alertmanager-telegram
+      namespace: monitoring
+---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -37,7 +52,28 @@ spec:
     helm:
       valuesObject:
         alertmanager:
-          enabled: false
+          enabled: true
+          alertmanagerSpec:
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            secrets:
+              - alertmanager-telegram
+          config:
+            route:
+              receiver: telegram
+              group_by: [alertname]
+              group_wait: 30s
+              group_interval: 5m
+              repeat_interval: 4h
+            receivers:
+              - name: telegram
+                telegramConfigs:
+                  - botTokenFile: /etc/alertmanager/secrets/alertmanager-telegram/bot-token
+                    chatId: <telegram-chat-id>
         kubeControllerManager:
           enabled: false
         kubeScheduler:
@@ -69,6 +105,12 @@ spec:
             serviceMonitorSelectorNilUsesHelmValues: false
             serviceMonitorSelector: {}
             serviceMonitorNamespaceSelector: {}
+            podMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelector: {}
+            podMonitorNamespaceSelector: {}
+            ruleSelectorNilUsesHelmValues: false
+            ruleSelector: {}
+            ruleNamespaceSelector: {}
             resources:
               requests:
                 cpu: 25m
@@ -93,10 +135,10 @@ spec:
             enabled: true
             ingressClassName: tailscale
             hosts:
-              - grafana
+              - grafana.snapper-larch.ts.net
             tls:
               - hosts:
-                  - grafana
+                  - grafana.snapper-larch.ts.net
         kube-state-metrics:
           resources:
             requests:
