@@ -114,14 +114,14 @@ metadata:
   name: immich-ingress
   namespace: immich
   annotations:
-    tailscale.com/hostname: immich
+    argocd.argoproj.io/sync-wave: "2"
 spec:
   ingressClassName: tailscale
   tls:
     - hosts:
-        - immich.snapper-larch.ts.net
+        - immich
   rules:
-    - host: immich.snapper-larch.ts.net
+    - host: immich
       http:
         paths:
           - path: /
