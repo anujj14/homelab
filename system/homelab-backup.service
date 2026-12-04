@@ -3,8 +3,10 @@ Description=Ultimate Homelab Backup Pipeline
 
 [Service]
 Type=oneshot
-Environment="KUBECONFIG=%h/.kube/config"
-# Inhibit sleep so the Yoga laptop doesn't suspend mid-transfer
+Environment=KUBECONFIG=%h/.kube/config
+Environment=HEALTHCHECK_URL=https://hc-ping.com/<your-hc-ping-url>
 ExecStart=/usr/bin/systemd-inhibit --why="Syncing Homelab to GDrive" /home/anuj/.local/bin/ultimate-backup.sh
+Nice=10
+IOSchedulingClass=idle
 StandardOutput=journal
 StandardError=journal
