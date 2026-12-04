@@ -42,6 +42,8 @@ spec:
   storage:
     size: 10Gi
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
+  monitoring:
+    enablePodMonitor: true
   resources:
     requests:
       cpu: 250m
@@ -63,8 +65,6 @@ spec:
     initdb:
       database: immich
       owner: immich
-      postInitSQL:
-        - ALTER ROLE immich WITH SUPERUSER;
       postInitApplicationSQL:
         - CREATE EXTENSION IF NOT EXISTS vchord CASCADE;
         - CREATE EXTENSION IF NOT EXISTS vector;
