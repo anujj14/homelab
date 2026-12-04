@@ -7,7 +7,12 @@
 .env.*
 *-secret.yaml
 *-secrets.yaml
-!cluster/**/*
+
+# Host backup outputs and database dumps
+kubernetes-backups/
+*.sqlite3
+*.db
+immich-db-backup-*.sql.gz
 
 # Kubeconfigs & local cluster state
 *kubeconfig*
@@ -18,3 +23,11 @@ repo-dump*.txt
 *.bak
 *.swp
 .DS_Store
+
+# Guard rails: repeat secret patterns last (git: last matching rule wins)
+*.key
+*.pem
+*.crt
+*.p12
+*-secret.yaml
+*-secrets.yaml
