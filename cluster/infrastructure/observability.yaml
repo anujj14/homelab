@@ -73,7 +73,7 @@ spec:
               - name: telegram
                 telegramConfigs:
                   - botTokenFile: /etc/alertmanager/secrets/alertmanager-telegram/bot-token
-                    chatId: <telegram-chat-id>
+                    chatId: 1448739944
         kubeControllerManager:
           enabled: false
         kubeScheduler:
