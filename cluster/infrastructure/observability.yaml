@@ -70,10 +70,11 @@ spec:
               group_interval: 5m
               repeat_interval: 4h
             receivers:
+              - name: 'null'
               - name: telegram
-                telegramConfigs:
-                  - botTokenFile: /etc/alertmanager/secrets/alertmanager-telegram/bot-token
-                    chatId: 1448739944
+                telegram_configs:
+                  - bot_token_file: /etc/alertmanager/secrets/alertmanager-telegram/bot-token
+                    chat_id: 1448739944
         kubeControllerManager:
           enabled: false
         kubeScheduler:
