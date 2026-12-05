@@ -11,6 +11,8 @@ spec:
     chart: argo-cd
     helm:
       values: |
+        global:
+          domain: argocd.snapper-larch.ts.net
         dex:
           enabled: false
         notifications:
@@ -28,11 +30,7 @@ spec:
           ingress:
             enabled: true
             ingressClassName: tailscale
-            hosts:
-              - argocd.snapper-larch.ts.net
-            tls:
-              - hosts:
-                  - argocd.snapper-larch.ts.net
+            tls: true
   destination:
     server: 'https://kubernetes.default.svc'
     namespace: argocd
