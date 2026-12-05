@@ -9,7 +9,7 @@ RESTIC_PASS_FILE="/home/anuj/.config/restic/password"
 IMMICH_LIBRARY="/home/anuj/immich-app/library"
 IMMICH_BACKUPS="${IMMICH_LIBRARY}/backups"
 ARCHIVE_DIR="gdrive:Homelab-Archive/$(date +%F)"
-# Optional dead-man's switch (set Environment=HEALTHCHECK_URL=... in systemd unit)
+# Optional dead-man's switch (set HEALTHCHECK_URL in ~/.config/homelab/backup.env)
 HEALTHCHECK_URL="${HEALTHCHECK_URL:-}"
 
 WARNINGS=0
@@ -19,6 +19,7 @@ ping_health() {
     curl -fsS --retry 3 "${HEALTHCHECK_URL}${1:-}" >/dev/null 2>&1 || true
   fi
 }
+trap 'ping_health "/fail"' ERR
 
 # 0. Single-instance lock — timer run + manual run must never overlap
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/homelab-backup.lock"
@@ -47,22 +48,26 @@ restic_cmd() { restic -r "$RESTIC_REPO" --password-file "$RESTIC_PASS_FILE" "$@"
 mkdir -p "$BACKUP_DIR"
 
 # 3a. Vaultwarden: clean SQLite dump + integrity gate
-sqlite3 /home/anuj/vaultwarden/data/db.sqlite3 ".backup '${BACKUP_DIR}/vaultwarden.sqlite3'"
+sqlite3 -cmd ".timeout 10000" /home/anuj/vaultwarden/data/db.sqlite3 ".backup '${BACKUP_DIR}/vaultwarden.sqlite3'"
 if [[ ! -s "${BACKUP_DIR}/vaultwarden.sqlite3" ]]; then
   echo "ERROR: vaultwarden.sqlite3 dump is empty." >&2
   ping_health "/fail"
   exit 1
 fi
-if ! sqlite3 "${BACKUP_DIR}/vaultwarden.sqlite3" "PRAGMA integrity_check;" | grep -q ok; then
+if ! sqlite3 "${BACKUP_DIR}/vaultwarden.sqlite3" "PRAGMA integrity_check;" | grep -qx ok; then
   echo "ERROR: vaultwarden.sqlite3 failed PRAGMA integrity_check." >&2
   ping_health "/fail"
   exit 1
 fi
 
-# 3b. Navidrome: clean SQLite dump (live navidrome.db is excluded from rclone)
+# 3b. Navidrome: clean SQLite dump + integrity check (live navidrome.db is excluded from rclone)
 if [[ -f /home/anuj/navidrome/data/navidrome.db ]]; then
-  sqlite3 /home/anuj/navidrome/data/navidrome.db ".backup '${BACKUP_DIR}/navidrome.db'"
-  [[ -s "${BACKUP_DIR}/navidrome.db" ]] || warn "navidrome.db dump is empty"
+  sqlite3 -cmd ".timeout 10000" /home/anuj/navidrome/data/navidrome.db ".backup '${BACKUP_DIR}/navidrome.db'"
+  if [[ ! -s "${BACKUP_DIR}/navidrome.db" ]]; then
+    warn "navidrome.db dump is empty"
+  elif ! sqlite3 "${BACKUP_DIR}/navidrome.db" "PRAGMA integrity_check;" | grep -qx ok; then
+    warn "navidrome.db failed PRAGMA integrity_check"
+  fi
 fi
 
 # 3c. SealedSecrets master keys (label has NO hyphen in 'sealedsecrets')
@@ -96,9 +101,18 @@ elif ! gunzip -t "$LATEST_DUMP" 2>/dev/null; then
   warn "newest Immich DB dump fails gunzip -t (corrupt): ${LATEST_DUMP}"
 fi
 
-# 4. Encrypted restic snapshot (Immich library incl. DB dumps + cluster secrets + app DB dumps)
+# 4. Encrypted restic snapshot (Immich library + DB dumps + secrets + Vaultwarden extras + OpenCloud config)
+BACKUP_PATHS=("$IMMICH_LIBRARY" "$BACKUP_DIR")
+for p in \
+  /home/anuj/vaultwarden/data/attachments \
+  /home/anuj/vaultwarden/data/sends \
+  /home/anuj/vaultwarden/data/rsa_key.pem \
+  /home/anuj/opencloud/config; do
+  [[ -e "$p" ]] && BACKUP_PATHS+=("$p")
+done
+
 echo "-> Running encrypted restic snapshot..."
-restic_cmd backup "$IMMICH_LIBRARY" "$BACKUP_DIR"
+restic_cmd backup "${BACKUP_PATHS[@]}"
 
 echo "-> Pruning old restic snapshots..."
 restic_cmd forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
@@ -115,6 +129,7 @@ trap 'rm -f "$FILTER_FILE"' EXIT
 cat << 'EOF' > "$FILTER_FILE"
 - /navidrome/data/cache/**
 - /navidrome/data/navidrome.db*
+- /opencloud/config/**
 - /documents/restic-password.txt
 - /vaultwarden/**
 - /movies/**

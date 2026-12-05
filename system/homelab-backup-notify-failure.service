@@ -1,0 +1,7 @@
+[Unit]
+Description=Notify via journal and Telegram when nightly homelab backup fails
+
+[Service]
+Type=oneshot
+EnvironmentFile=-%h/.config/homelab/notify.env
+ExecStart=/bin/bash -c 'logger -t homelab-backup "Homelab backup FAILED on %H — check: journalctl --user -u homelab-backup.service"; if [[ -n "$${TELEGRAM_BOT_TOKEN:-}" && -n "$${TELEGRAM_CHAT_ID:-}" ]]; then curl -fsS -X POST "https://api.telegram.org/bot$${TELEGRAM_BOT_TOKEN}/sendMessage" -d "chat_id=$${TELEGRAM_CHAT_ID}" --data-urlencode "text=Homelab backup FAILED on %H — check: journalctl --user -u homelab-backup.service" >/dev/null || true; fi'
