@@ -267,7 +267,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: init-config
-          image: busybox:1.37.0
+          image: busybox:1.38.0
           imagePullPolicy: IfNotPresent
           command: ['sh', '-c', 'cp -r /configmap/. /app/config/']
           resources:
