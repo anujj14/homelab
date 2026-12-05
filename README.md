@@ -379,7 +379,7 @@ journalctl --user -u homelab-backup.service # nightly backup logs
 ```plaintext
 .
 ├── cluster/                                # Argo CD gitops-sync root (recurse: true)
-│   ├── infrastructure/                     # wave 0–3 platform, DB # wave 0–2 platform, DB & monitoring monitoring
+│   ├── infrastructure/                     # wave 0–3 platform, DB & monitoring
 │   │   ├── argocd.yaml                     # Argo CD self-management + gitops-sync root app
 │   │   ├── cloudnative.yaml                # CNPG operator + immich-pg Cluster + NetworkPolicy
 │   │   ├── sealed-secrets.yaml             # Bitnami SealedSecrets controller (kube-system)
