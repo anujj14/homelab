@@ -94,6 +94,14 @@ spec:
         server:
           controllers:
             main:
+              wait-for-db:
+                image:
+                  repository: busybox
+                  tag: 1.37
+                command:
+                  - sh
+                  - -c
+                  - until nc -z immich-pg-rw 5432; do echo "waiting for postgres..."; sleep 2; done
               containers:
                 main:
                   resources:
