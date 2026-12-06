@@ -59,6 +59,7 @@ spec:
                       secretKeyRef:
                         name: immich-pg-app
                         key: password
+                  IMMICH_TELEMETRY_INCLUDE: "all"
 
         immich:
           metrics:
