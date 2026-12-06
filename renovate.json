@@ -1,58 +1,90 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "schedule": ["before 6am on monday"],
+  "extends": [
+    "config:recommended"
+  ],
+  "schedule": [
+    "before 6am on monday"
+  ],
   "prConcurrentLimit": 5,
   "kubernetes": {
-    "managerFilePatterns": ["/^cluster/.+\\.ya?ml$/"]
+    "managerFilePatterns": [
+      "/^cluster/.+\\.ya?ml$/"
+    ]
   },
   "argocd": {
-    "managerFilePatterns": ["/^cluster/.+\\.ya?ml$/"]
+    "managerFilePatterns": [
+      "/^cluster/.+\\.ya?ml$/"
+    ]
   },
   "customManagers": [
     {
       "customType": "regex",
       "description": "Track Immich server/ML app tag inside Argo CD Helm values",
-      "managerFilePatterns": ["/^cluster/apps/immich\\.ya?ml$/"],
-      "matchStrings": ["tag:\\s*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "managerFilePatterns": [
+        "/^cluster/apps/immich\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "tag:\\s*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
+      ],
       "depNameTemplate": "ghcr.io/immich-app/immich-server",
       "datasourceTemplate": "docker"
     },
     {
       "customType": "regex",
       "description": "Track Podman quadlet container images in system/",
-      "managerFilePatterns": ["/^system/.+\\.container$/"],
-      "matchStrings": ["Image=(?<depName>[^:\\s]+):(?<currentValue>[^\\s]+)"],
+      "managerFilePatterns": [
+        "/^system/.+\\.container$/"
+      ],
+      "matchStrings": [
+        "Image=(?<depName>[^:\\s]+):(?<currentValue>[^\\s]+)"
+      ],
       "datasourceTemplate": "docker"
     },
     {
       "customType": "regex",
       "description": "Track CNPG Postgres image (imageName is not matched by the kubernetes manager)",
-      "managerFilePatterns": ["/^cluster/infrastructure/cloudnative\\.ya?ml$/"],
-      "matchStrings": ["imageName:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s]+)"],
+      "managerFilePatterns": [
+        "/^cluster/infrastructure/cloudnative\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "imageName:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s]+)"
+      ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-standard-trixie$"
     },
     {
       "customType": "regex",
       "description": "Track VectorChord extension image inside the extensions stanza",
-      "managerFilePatterns": ["/^cluster/infrastructure/cloudnative\\.ya?ml$/"],
-      "matchStrings": ["reference:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s]+)"],
+      "managerFilePatterns": [
+        "/^cluster/infrastructure/cloudnative\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "reference:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s]+)"
+      ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "regex:^pg18-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
     },
     {
       "customType": "regex",
       "description": "Track pinned CI tool versions annotated in workflows",
-      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
-      "matchStrings": ["# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)\\n\\s+[A-Z_]+_VERSION: \"?(?<currentValue>[0-9.]+)\"?"],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)\\n\\s+[A-Z_]+_VERSION: \"?(?<currentValue>[0-9.]+)\"?"
+      ],
       "extractVersionTemplate": "^v?(?<version>.+)$"
     },
     {
       "customType": "regex",
       "description": "Keep README bootstrap Argo CD chart version in sync",
-      "managerFilePatterns": ["/^README\\.md$/"],
-      "matchStrings": ["--version (?<currentValue>[0-9.]+) -n argocd"],
+      "managerFilePatterns": [
+        "/^README\\.md$/"
+      ],
+      "matchStrings": [
+        "--version (?<currentValue>[0-9.]+) -n argocd"
+      ],
       "depNameTemplate": "argo-cd",
       "datasourceTemplate": "helm",
       "registryUrlTemplate": "https://argoproj.github.io/argo-helm"
@@ -61,15 +93,32 @@
   "packageRules": [
     {
       "description": "Stay on PostgreSQL major 18 (major upgrades require migration)",
-      "matchDepNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "matchDepNames": [
+        "ghcr.io/cloudnative-pg/postgresql"
+      ],
       "allowedVersions": "/^18\\./"
     },
     {
-      "description": "Auto-merge patch/digest PRs when CI is green",
-      "matchUpdateTypes": ["patch", "digest"],
+      "description": "Auto-merge patch and digest updates when CI is green",
+      "matchUpdateTypes": [
+        "patch",
+        "digest"
+      ],
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
+    },
+    {
+      "description": "Group non-critical minor updates into one PR for single-click review",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "matchDepNames": [
+        "!ghcr.io/immich-app/immich-server",
+        "!ghcr.io/cloudnative-pg/postgresql"
+      ],
+      "groupName": "minor dependencies",
+      "groupSlug": "minor-deps"
     }
   ]
 }
