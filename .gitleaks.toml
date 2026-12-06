@@ -1,0 +1,11 @@
+title = "homelab gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore Bitnami SealedSecrets RSA-OAEP encrypted values"
+regexTarget = "secret"
+regexes = [
+  '''^Ag[A-Za-z0-9+/=]{100,}$'''
+]
