@@ -177,7 +177,7 @@ flowchart TB
     style off   fill:#1b1f27,stroke:#ff8bcb,stroke-width:1.5px,color:#ff8bcb,rx:14,ry:14
 ```
 
-One Lenovo Yoga laptop running Arch Linux is the whole datacenter. k3s runs the workloads, Argo CD pulls this repo recursively (`cluster/infrastructure/` and `cluster/apps/`) and reconciles drift, and every Ingress goes through the Tailscale Kubernetes Operator — answering at `https://<app>.snapper-larch.ts.net` with automatic TLS, tailnet-only, zero ports forwarded to the internet.
+One Lenovo Yoga laptop running Arch Linux is the whole datacenter. k3s runs the workloads, Argo CD pulls this repo recursively (`cluster/infrastructure/` and `cluster/apps/`) and reconciles drift, and every Ingress goes through the Tailscale Kubernetes Operator — answering at `https://<app>.<tailnet>.ts.net` with automatic TLS, tailnet-only, zero ports forwarded to the internet.
 
 AdGuard Home deliberately runs on the host as a Podman quadlet rather than inside k3s so LAN DNS survives cluster downtime. At 03:00 every night, a systemd user timer (with `loginctl enable-linger`) dumps Vaultwarden and Navidrome SQLite databases (verified with `PRAGMA integrity_check`), exports and content-checks the SealedSecrets master key and cluster secrets, snapshots everything alongside the Immich library, Vaultwarden extras (`rsa_key.pem`, attachments, sends), and OpenCloud config into an encrypted `restic` repo, and mirrors non-secret media/data directories to Google Drive with `rclone` (`--backup-dir` prevents local deletions from wiping remote copies).
 
@@ -194,7 +194,7 @@ AdGuard Home deliberately runs on the host as a Podman quadlet rather than insid
 
 Underneath all of it: **Argo CD**, **Tailscale Operator**, **CloudNativePG**, and **SealedSecrets** (`cluster/infrastructure/`).
 
-Everything is reachable on the tailnet at `https://<app>.snapper-larch.ts.net` — `immich.`, `vaultwarden.`, `navidrome.`, `opencloud.`, `searxng.`, `homepage.`, `glance.`, `argocd.`, `grafana.`, `adguard.`.
+Everything is reachable on the tailnet at `https://<app>.<tailnet>.ts.net` — `immich.`, `vaultwarden.`, `navidrome.`, `opencloud.`, `searxng.`, `homepage.`, `glance.`, `argocd.`, `grafana.`, `adguard.`.
 
 ## 🔩 How it's put together
 
@@ -391,11 +391,12 @@ From a blank Arch install to a synced cluster. Assumes my paths and tailnet doma
 Pre-push validation (matches CI):
 
 ```bash
+gitleaks detect --source . --verbose --redact
 shellcheck system/*.sh
 yamllint -c .yamllint.yaml cluster/
 kubeconform -strict -summary -ignore-missing-schemas \
   -schema-location default \
-  -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+  -schema-location '[https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/](https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/){{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
   cluster/
 conftest test cluster/ --policy policy/
 ```
@@ -476,13 +477,14 @@ journalctl --user -u homelab-backup.service # nightly backup logs
 - The Immich library must be owned by `3000:3000`, or the server pod crashes on boot.
 - The `restic` password (`~/.config/restic/password`) is the one secret NOT in any backup — keep an offline copy (password manager / printed) or every snapshot is unreadable.
 - `SealedSecret` objects bind to name + namespace. Move an app to a new namespace, re-seal its secrets in the same PR.
-- Moving an Ingress between namespaces makes the Tailscale operator provision `<name>-1.snapper-larch.ts.net`. Delete the stale operator Service in the old namespace in the same change.
+- Moving an Ingress between namespaces makes the Tailscale operator provision `<name>-1.<tailnet>.ts.net`. Delete the stale operator Service in the old namespace in the same change.
 - Argo CD green ≠ working app. Sync health is not workload health — check pods.
 - A rollback without `git revert` doesn't stick — `selfHeal: true` converges the cluster back to Git.
 
 ## 🚧 Still building
 
 - [x] Failed-backup alerting via systemd `OnFailure` → Telegram; in-cluster alerts via Alertmanager → Telegram
+- [ ] Replace the manual bare-metal bootstrap & DR runbook with an idempotent Ansible playbook (host packages, `sysctl`, Podman quadlet, systemd timers, k3s, `restic`/`rclone` restore, and Argo CD handoff in a single run, with offline creds via `ansible-vault`)
 - [ ] Weekly automated restore verification (`homelab-verify.sh` timer) + bare-metal restore drill for measured RTO/RPO
 - [ ] Replace `opencloud.yaml` `hostAliases` with CoreDNS forwarding (`*.snapper-larch.ts.net` → `100.100.100.100`)
 - [ ] Dedicated hardware someday — for now, a laptop is doing the job
