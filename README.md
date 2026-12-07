@@ -25,97 +25,156 @@
 
 ```mermaid
 %%{init: {
-  'theme': 'base',
-  'flowchart': { 'curve': 'basis', 'nodeSpacing': 50, 'rankSpacing': 70, 'padding': 24, 'htmlLabels': true },
+  'theme': 'dark',
+  'flowchart': {
+    'curve': 'basis',
+    'nodeSpacing': 24,
+    'rankSpacing': 32,
+    'padding': 16,
+    'subGraphTitleMargin': {'top': 8, 'bottom': 16}
+  },
   'themeVariables': {
-    'fontSize': '22px',
-    'fontFamily': 'JetBrains Mono, Fira Code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-    'background': '#151515',
-    'primaryColor': '#202020',
-    'primaryTextColor': '#e8e8d3',
-    'primaryBorderColor': '#605958',
-    'lineColor': '#888888',
-    'edgeLabelBackground': '#151515',
-    'clusterBkg': '#1c1c1c',
-    'clusterBorder': '#3a3a3a'
+    'fontFamily': 'Google Sans, Inter, Roboto, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
+    'fontSize': '14px',
+    'lineColor': '#5f6368',
+    'edgeLabelBackground': '#0d1117'
   }
 }}%%
 flowchart TB
-    client(["<b>💻 Tailnet Devices</b><br/><i>laptop · phone · mac</i>"]):::external
-    git[("<b>🐙 anujj14/homelab</b><br/><i>GitOps source · main</i>")]:::external
-    drive[("<b>☁️ Google Drive</b><br/><i>off-site encrypted backups</i>")]:::external
-
-    subgraph host["🖥️ Host — Arch Linux (Lenovo Yoga)"]
-        direction LR
-        adguard["<b>🛡️ AdGuard Home</b><br/><i>Podman quadlet · :53 / :8081</i>"]:::hostNode
-        timer["<b>⏱️ Nightly Backup · 03:00</b><br/><i>systemd-inhibit · restic + rclone</i>"]:::hostNode
-    end
-
-    subgraph k3s["☸️ k3s — Single-Node Cluster"]
+    subgraph gh["GitHub · CI & Automation"]
         direction TB
-        argocd["<b>🔄 Argo CD</b><br/><i>App-of-Apps · gitops-sync</i>"]:::core
+        dev("<b>Developer</b><br/>git push / PR")
+        ren("<b>Renovate</b><br/>weekly PRs · patch automerge")
+        ci("<b>validate.yaml</b><br/>gitleaks · shellcheck · yamllint<br/>kubeconform · OPA conftest")
+        gitmain[("<b>homelab · main</b><br/>GitOps source")]
+        dev --> ci
+        ren --> ci
+        ci -->|"checks pass"| gitmain
+    end
 
-        subgraph w0["🧱 Wave 0 · Infrastructure"]
-            direction LR
-            tsop["<b>🔐 Tailscale Operator</b><br/><i>Ingress + Auto TLS</i>"]:::core
-            cnpg["<b>🐘 CloudNativePG</b><br/><i>Postgres Operator</i>"]:::core
-            sealed["<b>🔑 SealedSecrets</b><br/><i>Controller</i>"]:::core
+    subgraph cl["Client Access"]
+        direction TB
+        tn(["<b>Tailnet Devices</b>"])
+        lan(["<b>LAN Devices</b>"])
+    end
+
+    subgraph k3s["k3s Cluster · Arch Linux"]
+        direction TB
+        argo("<b>Argo CD</b><br/>gitops-sync · self-managed<br/>sync waves 0 to 3")
+
+        subgraph w0["Wave 0 · Operators"]
+            cnpg("<b>CloudNativePG</b><br/>operator")
+            sealed("<b>SealedSecrets</b><br/>controller")
+            tsop("<b>Tailscale Operator</b><br/>Ingress + Auto TLS")
         end
 
-        subgraph w1["💾 Wave 1 · Data & Secrets"]
-            direction LR
-            pg[("<b>🗄️ immich-pg</b><br/><i>PG18.7 + VectorChord</i>")]:::data
-            ss["<b>🔒 SealedSecrets</b><br/><i>+ ConfigMaps</i>"]:::data
+        subgraph w1["Wave 1 · Data & Secrets"]
+            pg[("<b>immich-pg</b><br/>PG 18.7 + VectorChord<br/>NetworkPolicy")]
+            sec("<b>SealedSecrets (6)</b><br/>ConfigMaps · RBAC")
         end
 
-        subgraph w2["🚀 Wave 2 · Workloads & Monitoring"]
-            direction TB
-            subgraph w2a[" "]
-                direction LR
-                immich["<b>📸 Immich</b>"]:::app
-                vault["<b>🔐 Vaultwarden</b>"]:::app
-                nav["<b>🎵 Navidrome</b>"]:::app
-                oc["<b>☁️ OpenCloud</b>"]:::app
-            end
-            subgraph w2b[" "]
-                direction LR
-                sx["<b>🔍 SearXNG</b>"]:::app
-                dash["<b>📊 Homepage · Glance</b>"]:::app
-                obs["<b>📈 Prometheus · Grafana</b><br/><i>+ Telegram Alertmanager</i>"]:::app
-                bridge["<b>🌉 AdGuard Bridge</b><br/><i>10.42.0.1:8081</i>"]:::hostNode
-            end
+        subgraph w2["Wave 2 · Workloads & Observability"]
+            immich("<b>Immich</b><br/>Server + ML")
+            sx("<b>SearXNG</b>")
+            vw("<b>Vaultwarden</b><br/>SQLite · NetPol")
+            ivk[("<b>Valkey</b><br/>Immich")]
+            svk[("<b>Valkey</b><br/>SearXNG")]
+            nav("<b>Navidrome</b><br/>SQLite")
+            oc("<b>OpenCloud</b>")
+            dash("<b>Homepage</b><br/>+ Glance")
+            bridge("<b>AdGuard Bridge</b><br/>EndpointSlice")
+            prom("<b>Prometheus</b>")
+            graf("<b>Grafana</b>")
+            am("<b>Alertmanager</b>")
+
+            immich --> ivk
+            sx --> svk
+            vw ~~~ nav
+            ivk ~~~ oc
+            svk ~~~ dash
+            nav ~~~ bridge
+            oc ~~~ prom
+            dash ~~~ graf
+            bridge ~~~ am
+        end
+
+        subgraph w3["Wave 3 · Alert Rules"]
+            rules("<b>PrometheusRule</b><br/>homelab-alerts")
         end
     end
 
-    client -->|"HTTPS · *.snapper-larch.ts.net"| tsop
-    git -.->|"GitOps pull"| argocd
-    argocd -->|"wave 0"| w0
-    argocd -->|"wave 1"| w1
-    argocd -->|"wave 2"| w2
-    tsop --> w2
-    bridge --> adguard
+    subgraph host["Host Layer · Arch Linux"]
+        direction TB
+        ag("<b>AdGuard Home</b><br/>Podman quadlet · :53 / :8081")
+        subgraph bk["Nightly 03:00 Backup · systemd-inhibit"]
+            direction LR
+            timer("<b>systemd timer</b><br/>SQLite · Secrets<br/>hostPath data")
+            restic[("<b>restic repo</b><br/>encrypted")]
+            rclone("<b>rclone sync</b><br/>--backup-dir")
+            timer --> restic --> rclone
+        end
+        ag ~~~ bk
+    end
+
+    subgraph notif["Alerting"]
+        direction LR
+        tg(["<b>Telegram</b>"])
+        hc(["<b>Healthchecks</b>"])
+    end
+
+    subgraph off["Off-Site DR"]
+        drive[("<b>Google Drive</b><br/>encrypted restic<br/>+ media archive")]
+    end
+
+    %% Flows
+    gitmain -.->|"GitOps pull"| argo
+    argo -->|"sync"| w0
+    cnpg -->|"manages"| pg
+    sealed -->|"decrypts"| sec
+    tsop -->|"Ingress"| w2
     pg -->|"SQL + Vectors"| immich
-    timer -->|"encrypted restic + archive"| drive
+    prom -.->|"evaluates"| rules
 
-    %% ── Jellybeans: flat dark nodes, muted outlines ──
-    classDef external fill:#202020,stroke:#8197bf,stroke-width:1.5px,color:#e8e8d3,rx:10,ry:10
-    classDef hostNode fill:#202020,stroke:#ffb964,stroke-width:1.5px,color:#e8e8d3,rx:10,ry:10
-    classDef core     fill:#202020,stroke:#605958,stroke-width:1.5px,color:#e8e8d3,rx:10,ry:10
-    classDef data     fill:#202020,stroke:#605958,stroke-width:1.5px,color:#e8e8d3,rx:10,ry:10
-    classDef app      fill:#202020,stroke:#605958,stroke-width:1.5px,color:#e8e8d3,rx:10,ry:10
+    tn -->|"HTTPS · *.ts.net"| tsop
+    lan -->|"DNS · :53"| ag
+    bridge -.->|"Host Bridge"| ag
 
-    %% ── containers: neutral panels, color only in the titles ──
-    style host fill:#1c1c1c,stroke:#ffb964,stroke-width:1.5px,stroke-dasharray:6 4,color:#ffb964,rx:14,ry:14
-    style k3s  fill:#181818,stroke:#8197bf,stroke-width:1.5px,color:#8197bf,rx:16,ry:16
-    style w0   fill:#1c1c1c,stroke:#3a3a3a,stroke-width:1px,stroke-dasharray:4 4,color:#c6b6ee,rx:12,ry:12
-    style w1   fill:#1c1c1c,stroke:#3a3a3a,stroke-width:1px,stroke-dasharray:4 4,color:#8fbfdc,rx:12,ry:12
-    style w2   fill:#1c1c1c,stroke:#3a3a3a,stroke-width:1px,stroke-dasharray:4 4,color:#99ad6a,rx:12,ry:12
-    style w2a  fill:none,stroke:none
-    style w2b  fill:none,stroke:none
+    am --> tg
+    rclone -->|"sync"| drive
+    bk -.->|"OnFailure"| tg
+    bk -.->|"optional"| hc
 
-    %% ── edges: quiet grey, GitOps pull dashed in blue ──
-    linkStyle default stroke:#888888,stroke-width:1.5px
-    linkStyle 1 stroke:#8197bf,stroke-width:1.5px,stroke-dasharray:6 5
+    %% Google Material 3 Dark tonal cards
+    classDef ci     fill:#292136,stroke:#c58af9,stroke-width:1.5px,color:#f3e8fd,rx:12,ry:12
+    classDef client fill:#1a2d33,stroke:#78d9ec,stroke-width:1.5px,color:#e4f7fb,rx:12,ry:12
+    classDef core   fill:#1e2a3a,stroke:#8ab4f8,stroke-width:1.5px,color:#e8f0fe,rx:12,ry:12
+    classDef data   fill:#302a1a,stroke:#fdd663,stroke-width:1.5px,color:#fef7e0,rx:12,ry:12
+    classDef app    fill:#1c2d23,stroke:#81c995,stroke-width:1.5px,color:#e6f4ea,rx:12,ry:12
+    classDef obs    fill:#332020,stroke:#f28b82,stroke-width:1.5px,color:#fce8e6,rx:12,ry:12
+    classDef hostn  fill:#25282e,stroke:#9aa0a6,stroke-width:1.5px,color:#e8eaed,rx:12,ry:12
+    classDef offbox fill:#321f2b,stroke:#ff8bcb,stroke-width:1.5px,color:#fde7f3,rx:12,ry:12
+
+    class dev,ren,ci,gitmain ci
+    class tn,lan client
+    class argo,cnpg,sealed,tsop,sec core
+    class pg,ivk,svk data
+    class immich,sx,vw,nav,oc,dash app
+    class prom,graf,am,rules obs
+    class bridge,ag,timer,restic,rclone hostn
+    class tg,hc,drive offbox
+
+    %% Material 3 Dark elevated surface containers
+    style gh    fill:#1b1f27,stroke:#c58af9,stroke-width:1.5px,color:#c58af9,rx:14,ry:14
+    style cl    fill:#1b1f27,stroke:#78d9ec,stroke-width:1.5px,color:#78d9ec,rx:14,ry:14
+    style k3s   fill:#1b1f27,stroke:#8ab4f8,stroke-width:1.5px,color:#8ab4f8,rx:16,ry:16
+    style w0    fill:#222730,stroke:#8ab4f8,stroke-width:1px,stroke-dasharray:5 4,color:#8ab4f8,rx:12,ry:12
+    style w1    fill:#222730,stroke:#fdd663,stroke-width:1px,stroke-dasharray:5 4,color:#fdd663,rx:12,ry:12
+    style w2    fill:#222730,stroke:#81c995,stroke-width:1px,stroke-dasharray:5 4,color:#81c995,rx:12,ry:12
+    style w3    fill:#222730,stroke:#f28b82,stroke-width:1px,stroke-dasharray:5 4,color:#f28b82,rx:12,ry:12
+    style host  fill:#1b1f27,stroke:#9aa0a6,stroke-width:1.5px,color:#e8eaed,rx:14,ry:14
+    style bk    fill:#222730,stroke:#9aa0a6,stroke-width:1px,stroke-dasharray:5 4,color:#bdc1c6,rx:12,ry:12
+    style notif fill:#1b1f27,stroke:#ff8bcb,stroke-width:1.5px,color:#ff8bcb,rx:14,ry:14
+    style off   fill:#1b1f27,stroke:#ff8bcb,stroke-width:1.5px,color:#ff8bcb,rx:14,ry:14
 ```
 
 One Lenovo Yoga laptop running Arch Linux is the whole datacenter. k3s runs the workloads, Argo CD pulls this repo recursively (`cluster/infrastructure/` and `cluster/apps/`) and reconciles drift, and every Ingress goes through the Tailscale Kubernetes Operator — answering at `https://<app>.snapper-larch.ts.net` with automatic TLS, tailnet-only, zero ports forwarded to the internet.
