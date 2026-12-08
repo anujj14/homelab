@@ -88,6 +88,8 @@ spec:
         prometheusOperator:
           admissionWebhooks:
             enabled: false
+          tls:
+            enabled: false
             patch:
               enabled: false
           resources:
