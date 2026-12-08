@@ -60,6 +60,7 @@ spec:
                         name: immich-pg-app
                         key: password
                   IMMICH_TELEMETRY_INCLUDE: "all"
+                  IMMICH_HOST: "0.0.0.0"
 
         immich:
           metrics:
