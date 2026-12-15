@@ -304,7 +304,7 @@ From a blank Arch install to a synced cluster. Assumes my paths and tailnet doma
 
    ```bash
    helm repo add argo https://argoproj.github.io/argo-helm
-   helm install argocd argo/argo-cd --version 10.20.4 -n argocd --create-namespace
+   helm install argocd argo/argo-cd --version 10.20.12 -n argocd --create-namespace
    # Strip cluster-generated metadata from the backed-up argocd-secret before applying
    grep -vE '^ *(uid|resourceVersion|creationTimestamp):' ~/restore/home/anuj/kubernetes-backups/argocd-secret.yaml \
      | kubectl apply --dry-run=server -f -
