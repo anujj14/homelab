@@ -23,6 +23,7 @@ spec:
           cm:
             accounts.widgets: apiKey
             timeout.reconciliation: 600s
+            ui.cssurl: "./custom/custom.styles.css"
           rbac:
             policy.csv: |
               g, widgets, role:readonly
@@ -31,6 +32,13 @@ spec:
             enabled: true
             ingressClassName: tailscale
             tls: true
+          volumes:
+            - name: custom-css
+              configMap:
+                name: argocd-custom-css
+          volumeMounts:
+            - name: custom-css
+              mountPath: /shared/app/custom
   destination:
     server: 'https://kubernetes.default.svc'
     namespace: argocd
@@ -61,3 +69,186 @@ spec:
       selfHeal: true
     syncOptions:
       - SkipDryRunOnMissingResource=true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-custom-css
+  namespace: argocd
+data:
+  custom.styles.css: |
+    /* Jellybeans Terminal Theme for ArgoCD */
+    :root {
+      --jb-bg: #151515;
+      --jb-surface: #1c1c1c;
+      --jb-elevated: #262626;
+      --jb-border: #363636;
+      --jb-fg: #e8e8d3;
+      --jb-muted: #888888;
+      --jb-green: #99ad6a;
+      --jb-yellow: #fad07a;
+      --jb-orange: #ffb964;
+      --jb-red: #cf6a4c;
+      --jb-blue: #8197bf;
+      --jb-purple: #c6b6ee;
+    }
+
+    /* Global terminal typography & matte dark canvas */
+    body,
+    .page__content-wrapper,
+    .applications-list,
+    .application-details,
+    .application-resource-tree,
+    .application-details__tree {
+      background-color: var(--jb-bg) !important;
+      color: var(--jb-fg) !important;
+      font-family: "JetBrains Mono", "JetBrainsMono Nerd Font", ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    }
+
+    /* Top bar, banner & sidebar */
+    .top-bar,
+    .top-bar__title,
+    .sidebar {
+      background-color: var(--jb-surface) !important;
+      background: var(--jb-surface) !important;
+      border-color: var(--jb-border) !important;
+      color: var(--jb-fg) !important;
+    }
+
+    .top-bar {
+      border-bottom: 1px solid var(--jb-border) !important;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--jb-border) !important;
+    }
+
+    .sidebar__nav-item--active {
+      background-color: var(--jb-elevated) !important;
+      color: var(--jb-yellow) !important;
+      border-left: 2px solid var(--jb-yellow) !important;
+    }
+
+    .ui-banner {
+      background-color: var(--jb-bg) !important;
+      color: var(--jb-yellow) !important;
+      border-bottom: 1px solid var(--jb-border) !important;
+      font-size: 12px !important;
+      letter-spacing: 0.1em !important;
+    }
+
+    /* Sleek dark terminal buttons (kills the loud blue blocks) */
+    .argo-button--base,
+    .argo-button--base-o {
+      background-color: var(--jb-surface) !important;
+      color: var(--jb-fg) !important;
+      border: 1px solid var(--jb-border) !important;
+      border-radius: 4px !important;
+      box-shadow: none !important;
+      font-size: 11px !important;
+      transition: border-color 0.15s ease, color 0.15s ease !important;
+    }
+
+    .argo-button--base:hover,
+    .argo-button--base-o:hover {
+      background-color: var(--jb-elevated) !important;
+      border-color: var(--jb-yellow) !important;
+      color: var(--jb-yellow) !important;
+    }
+
+    /* Status panel bar (APP HEALTH / SYNC STATUS / LAST SYNC) */
+    .application-status-panel,
+    .application-status-panel__item {
+      background-color: var(--jb-surface) !important;
+      border-color: var(--jb-border) !important;
+      color: var(--jb-fg) !important;
+      box-shadow: none !important;
+    }
+
+    .application-status-panel__item-name {
+      color: var(--jb-muted) !important;
+    }
+
+    /* App cards, list rows & panels */
+    .qe-applications-list__card,
+    .argo-table-list__row,
+    .white-box,
+    .sliding-panel__body,
+    .sliding-panel__header {
+      background-color: var(--jb-surface) !important;
+      border: 1px solid var(--jb-border) !important;
+      border-radius: 6px !important;
+      color: var(--jb-fg) !important;
+      box-shadow: none !important;
+    }
+
+    .qe-applications-list__card:hover {
+      border-color: var(--jb-yellow) !important;
+    }
+
+    /* Resource tree nodes */
+    .application-resource-tree__node {
+      background-color: var(--jb-surface) !important;
+      border: 1px solid var(--jb-border) !important;
+      border-radius: 6px !important;
+      color: var(--jb-fg) !important;
+      box-shadow: none !important;
+    }
+
+    .application-resource-tree__node:hover {
+      border-color: var(--jb-yellow) !important;
+    }
+
+    /* Kills the glaring white pills ("3 months", "running", "1/1") */
+    .application-resource-tree__node-labels span,
+    .application-resource-tree__node-labels div,
+    .application-resource-tree__node-status-icon {
+      background-color: var(--jb-bg) !important;
+      color: var(--jb-muted) !important;
+      border: 1px solid var(--jb-border) !important;
+      border-radius: 3px !important;
+    }
+
+    /* Zoom toolbar & 80% box */
+    .application-resource-tree__zoom,
+    .application-resource-tree__zoom input,
+    .application-resource-tree__zoom button {
+      background-color: var(--jb-surface) !important;
+      color: var(--jb-fg) !important;
+      border-color: var(--jb-border) !important;
+    }
+
+    /* Filter sidebar & inputs */
+    .applications-list__filters,
+    .argo-field,
+    input,
+    select {
+      background-color: var(--jb-surface) !important;
+      border-color: var(--jb-border) !important;
+      color: var(--jb-fg) !important;
+    }
+
+    /* Jellybeans status accents */
+    .fa-heart[style*="rgb(24, 190, 148)"],
+    .fa-check-circle[style*="rgb(24, 190, 148)"] {
+      color: var(--jb-green) !important;
+    }
+
+    .fa-arrow-circle-up,
+    .fa-circle-notch,
+    .fa-exclamation-triangle {
+      color: var(--jb-yellow) !important;
+    }
+
+    .fa-heart-broken,
+    .fa-times-circle {
+      color: var(--jb-red) !important;
+    }
+
+    a {
+      color: var(--jb-blue) !important;
+    }
+
+    a:hover {
+      color: var(--jb-yellow) !important;
+    }
