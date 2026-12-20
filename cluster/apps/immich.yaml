@@ -49,7 +49,7 @@ spec:
             containers:
               main:
                 image:
-                  tag: v3.4.3
+                  tag: v4.0.0
                 env:
                   DB_HOSTNAME: immich-pg-rw
                   DB_USERNAME: immich
@@ -93,7 +93,16 @@ spec:
                   resources:
                     requests: {cpu: 500m, memory: 1Gi}
                     limits: {memory: 4Gi}
+
         server:
+          persistence:
+            cache:
+              enabled: true
+              type: persistentVolumeClaim
+              size: 2Gi
+              accessMode: ReadWriteOnce
+              globalMounts:
+                - path: /cache
           controllers:
             main:
               initContainers:
@@ -117,7 +126,6 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
