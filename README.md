@@ -182,6 +182,7 @@ One Lenovo Yoga laptop running Arch Linux is the whole datacenter. k3s runs the 
 AdGuard Home deliberately runs on the host as a Podman quadlet rather than inside k3s so LAN DNS survives cluster downtime. At 03:00 every night, a systemd user timer (with `loginctl enable-linger`) dumps Vaultwarden and Navidrome SQLite databases (verified with `PRAGMA integrity_check`), exports and content-checks the SealedSecrets master key and cluster secrets, snapshots everything alongside the Immich library, Vaultwarden extras (`rsa_key.pem`, attachments, sends), and OpenCloud config into an encrypted `restic` repo, and mirrors non-secret media/data directories to Google Drive with `rclone` (`--backup-dir` prevents local deletions from wiping remote copies).
 
 ## 📦 What's running
+<img width="1920" height="1200" alt="Screenshot from 2026-12-21 17-16-47" src="https://github.com/user-attachments/assets/62e85362-4958-4b1b-931a-8f73d083ae9c" />
 
 - **Immich** — photos, with ML smart search on Postgres 18.7 + VectorChord (pinned chart + app tag)
 - **Vaultwarden** — passwords (pinned tag, isolated via `NetworkPolicy`)
