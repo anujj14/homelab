@@ -3,7 +3,7 @@ Description=AdGuard Home DNS Server
 After=network-online.target
 
 [Container]
-Image=docker.io/adguard/adguardhome:v1.0.2
+Image=docker.io/adguard/adguardhome:v1.0.3
 ContainerName=adguardhome
 
 Volume=/home/anuj/adguard/work:/opt/adguardhome/work:Z
